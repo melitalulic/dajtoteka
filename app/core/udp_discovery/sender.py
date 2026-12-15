@@ -2,12 +2,15 @@
 import json
 import socket
 import threading
-import uuid
-from typing import Optional
+import logging
 
-
-MESSAGE_TYPE = "lan-file-sharing-discovery"
-PROTOCOL_VERSION = 1
+from .protocol import (
+    MESSAGE_TYPE,
+    PROTOCOL_VERSION,
+    DISCOVERY_PORT,
+    BROADCAST_ADDRESS,
+    BROADCAST_INTERVAL,
+)
 
 
 class UDPSender:
@@ -15,16 +18,17 @@ class UDPSender:
     def __init__(
         self,
         device_name: str,
-        port: int = 37020,
-        broadcast_address: str = "255.255.255.255",
-        interval: float = 2.0,
-        device_id: Optional[str] = None,
+        device_id: str,
+        port: int = DISCOVERY_PORT,
+        broadcast_address: str = BROADCAST_ADDRESS,
+        interval: float = BROADCAST_INTERVAL,
     ):
         self.device_name = device_name
-        self.device_id = device_id or str(uuid.uuid4())
+        self.device_id = device_id
         self.port = port
         self.broadcast_address = broadcast_address
         self.interval = interval
+
         self._stop_event = threading.Event()
         self._socket = None
         self._thread = None
@@ -33,10 +37,17 @@ class UDPSender:
         if self._thread is not None and self._thread.is_alive():
             return
 
-        udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        udp_socket = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_DGRAM
+        )
 
         try:
-            udp_socket.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            udp_socket.setsockopt(
+                socket.SOL_SOCKET,
+                socket.SO_BROADCAST,
+                1
+            )
         except OSError:
             udp_socket.close()
             raise
@@ -51,18 +62,25 @@ class UDPSender:
         self._thread.start()
 
     def _send(self):
-        announcement = json.dumps({
-            "type": MESSAGE_TYPE,
-            "version": PROTOCOL_VERSION,
-            "device_id": self.device_id,
-            "device_name": self.device_name,
-        }).encode("utf-8")
-
         while not self._stop_event.is_set():
-            self._socket.sendto(
-                announcement,
-                (self.broadcast_address, self.port)
-            )
+
+            announcement = json.dumps({
+                "type": MESSAGE_TYPE,
+                "version": PROTOCOL_VERSION,
+                "device_id": self.device_id,
+                "device_name": self.device_name,
+            }).encode("utf-8")
+
+            try:
+                self._socket.sendto(
+                    announcement,
+                    (self.broadcast_address, self.port)
+                )
+
+            except OSError as error:
+                logging.warning(
+                    "UDP send failed: %s", error
+                )
 
             self._stop_event.wait(self.interval)
 
