@@ -88,12 +88,6 @@ class UDPReceiver:
         )
 
         try:
-            udp_socket.setsockopt(
-                socket.SOL_SOCKET,
-                socket.SO_REUSEADDR,
-                1
-            )
-
             udp_socket.bind(("", self.port))
             udp_socket.settimeout(RECEIVE_TIMEOUT)
 
