@@ -5,9 +5,9 @@ import threading
 from dataclasses import replace
 from typing import Optional
 
-from core.model.device import Device, DeviceStatus
-from core.database.database import Database
-from core.device_discovery.receiver import Peer
+from app.core.model.device import Device, DeviceStatus
+from app.core.database.database import Database
+from app.core.device_discovery.receiver import Peer
 
 
 ONLINE_TIMEOUT = 6.0
