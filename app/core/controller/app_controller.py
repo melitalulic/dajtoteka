@@ -37,17 +37,25 @@ class AppController:
         if self._sender is not None or self._receiver is not None:
             return
 
-        self._receiver = UDPReceiver(
+        receiver = UDPReceiver(
             on_peer_discovered=self._device_manager.on_peer_discovered
         )
 
-        self._sender = UDPSender(
+        sender = UDPSender(
             device_id=self._settings.device_id,
             device_name=self._settings.device_name
         )
 
-        self._receiver.start()
-        self._sender.start()
+        try:
+            receiver.start()
+            sender.start()
+        except Exception:
+            receiver.stop()
+            sender.stop()
+            raise
+
+        self._receiver = receiver
+        self._sender = sender
 
     def stop_discovery(self) -> None:
         if self._sender is not None:
