@@ -21,3 +21,10 @@ build/
 dist/
 *.apk
 *.aab
+
+# SQLite database
+*.db
+
+# Local application data and test data
+/data/
+/test_data/
