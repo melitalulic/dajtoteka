@@ -1,7 +1,7 @@
 import os
 import socket
 from typing import Callable
-
+from app.core.tcp.hash import HASH_SIZE, verify_chunk_hash
 
 SERVER_HOST = "0.0.0.0"
 SERVER_PORT = 8080
@@ -105,9 +105,12 @@ class TCPReceiver:
                             file_size - received_size
                         )
 
-                        data = self._receive_all_bytes(
-                            connection, chunk_size
-                        )
+                        expected_hash = self._receive_all_bytes(connection, HASH_SIZE)
+
+                        data = self._receive_all_bytes(connection, chunk_size)
+
+                        if not verify_chunk_hash(data, expected_hash):
+                            raise RuntimeError("Chunk hash mismatch")
 
                         file.write(data)
                         received_size += len(data)
