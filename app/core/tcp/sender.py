@@ -1,7 +1,7 @@
-
 import socket
 import os
 
+from app.core.tcp.hash import calculate_chunk_hash
 
 SERVER_PORT = 8080
 
@@ -42,6 +42,9 @@ class TCPSender:
                         if not data:
                             break
 
+                        chunk_hash = calculate_chunk_hash(data)
+
+                        client.sendall(chunk_hash)
                         client.sendall(data)
 
                 print(f"File '{file_path}' successfully sent.")
